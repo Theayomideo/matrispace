@@ -368,7 +368,7 @@ for (pkg in pkgs) {
   }
 }
 #>   matrispace : 0.1.0 
-#>   Seurat : 6.0.0 
+#>   Seurat : 6.0.1 
 #>   SeuratObject : 5.4.0 
-#>   ggplot2 : 4.0.4
+#>   ggplot2 : 4.0.5
 ```

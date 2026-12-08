@@ -13,9 +13,7 @@
 
 - **Alexandra Naba**. Author. [](https://orcid.org/0000-0002-0454-7007)
 
-- **University of Oulu**. Copyright holder.
-
-- **Boston University**. Copyright holder.
+- **MatriSpace authors**. Copyright holder.
 
 ## Citation
 
