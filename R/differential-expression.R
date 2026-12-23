@@ -923,98 +923,56 @@ find_ecm_de_samples <- function(seurat_obj,
   meta <- seurat_obj@meta.data
   meta$cell_id <- rownames(meta)
 
-  # Define grouping
-  if (is.null(cluster.col)) {
-    meta$group <- meta[[sample.col]]
-  } else {
-    meta$group <- paste(meta[[sample.col]], meta[[cluster.col]], sep = "_")
-  }
-
   # Filter to conditions of interest
   cells_keep <- meta[[condition.col]] %in% c(condition.1, condition.2)
   meta <- meta[cells_keep, ]
   expr_matrix <- expr_matrix[, meta$cell_id, drop = FALSE]
 
-  # Aggregate by group
-  groups <- unique(meta$group)
+  for (column in c(sample.col, cluster.col, blocking.col)) {
+    if (!column %in% names(meta) || anyNA(meta[[column]]) ||
+        any(!nzchar(trimws(as.character(meta[[column]]))))) {
+      stop("Missing pseudobulk metadata for '", column, "'")
+    }
+  }
+  for (column in c(condition.col, blocking.col)) {
+    mapping <- unique(meta[c(sample.col, column)])
+    if (anyDuplicated(mapping[[sample.col]])) {
+      stop("Each sample must have a single value of '", column, "'")
+    }
+  }
+
+  # Group by integer codes so punctuation in sample or cluster names is harmless.
+  keys <- lapply(meta[c(sample.col, cluster.col)], function(x) as.integer(factor(x)))
+  groups <- split(meta$cell_id, keys, drop = TRUE)
+
+  groups <- groups[lengths(groups) >= min.cells.per.sample]
+  first <- vapply(groups, `[[`, character(1), 1L)
+  info <- meta[first, , drop = FALSE]
+  samples <- unique(info[c(sample.col, condition.col)])
+  conditions <- c(condition.2, condition.1)
+  if (any(table(factor(samples[[condition.col]], levels = conditions)) < 2L)) {
+    warning("Need at least 2 distinct samples per condition for DESeq2 analysis")
+    return(data.frame(
+      gene = character(),
+      p_val = numeric(),
+      avg_log2FC = numeric(),
+      p_val_adj = numeric(),
+      category = character(),
+      subcategory = character()
+    ))
+  }
 
   .message_if(verbose, "  Aggregating ", length(groups), " sample-groups...")
-
-  pseudobulk_list <- lapply(groups, function(g) {
-    cells <- meta$cell_id[meta$group == g]
-    if (length(cells) < min.cells.per.sample) return(NULL)
-
-    counts <- Matrix::rowSums(expr_matrix[, cells, drop = FALSE])
-    condition <- unique(meta[[condition.col]][meta$group == g])
-    sample_id <- unique(meta[[sample.col]][meta$group == g])
-
-    if (!is.null(cluster.col)) {
-      cluster_id <- unique(meta[[cluster.col]][meta$group == g])
-    } else {
-      cluster_id <- "all"
-    }
-
-    list(
-      counts = counts,
-      condition = condition[1],
-      sample = sample_id[1],
-      cluster = cluster_id[1],
-      blocking = if (!is.null(blocking.col)) unique(meta[[blocking.col]][meta$group == g])[1] else "all",
-      n_cells = length(cells)
-    )
-  })
-
-  # Remove NULL entries
-  pseudobulk_list <- pseudobulk_list[!sapply(pseudobulk_list, is.null)]
-
-  if (length(pseudobulk_list) < 4) {
-    warning("Too few samples for pseudo-bulk analysis (need >= 2 per condition)")
-    return(data.frame(
-      gene = character(),
-      p_val = numeric(),
-      avg_log2FC = numeric(),
-      p_val_adj = numeric(),
-      category = character(),
-      subcategory = character()
-    ))
-  }
-
-  # Build count matrix
-  count_matrix <- do.call(cbind, lapply(pseudobulk_list, function(x) x$counts))
-  colnames(count_matrix) <- sapply(pseudobulk_list, function(x) {
-    paste(x$sample, x$cluster, sep = "_")
-  })
-
+  count_matrix <- do.call(cbind, lapply(groups, function(cells) {
+    Matrix::rowSums(expr_matrix[, cells, drop = FALSE])
+  }))
   sample_info <- data.frame(
-    sample = sapply(pseudobulk_list, function(x) x$sample),
-    condition = factor(sapply(pseudobulk_list, function(x) x$condition)),
-    cluster = sapply(pseudobulk_list, function(x) x$cluster),
-    blocking = sapply(pseudobulk_list, function(x) x$blocking),
-    n_cells = sapply(pseudobulk_list, function(x) x$n_cells)
+    sample = info[[sample.col]],
+    condition = factor(info[[condition.col]], levels = conditions),
+    row.names = colnames(count_matrix)
   )
-
-  sample_info$condition <- stats::relevel(sample_info$condition, ref = condition.2)
-  sample_info$cluster <- factor(sample_info$cluster)
-  sample_info$blocking <- factor(sample_info$blocking)
-
-  condition_counts <- table(as.character(sample_info$condition))
-  counts_to_check <- vapply(
-    c(condition.1, condition.2),
-    function(label) if (label %in% names(condition_counts)) condition_counts[[label]] else 0L,
-    integer(1)
-  )
-  if (any(counts_to_check < 2)) {
-    warning("Need at least 2 pseudobulk profiles per condition for DESeq2 analysis")
-    return(data.frame(
-      gene = character(),
-      p_val = numeric(),
-      avg_log2FC = numeric(),
-      p_val_adj = numeric(),
-      category = character(),
-      subcategory = character()
-    ))
-  }
-
+  if (!is.null(cluster.col)) sample_info$cluster <- factor(info[[cluster.col]])
+  if (!is.null(blocking.col)) sample_info$blocking <- factor(info[[blocking.col]])
   design_terms <- c()
   if (!is.null(cluster.col)) {
     design_terms <- c(design_terms, "cluster")

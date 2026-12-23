@@ -157,18 +157,23 @@ NULL
     stop("Could not retrieve spatial coordinates from the Seurat object")
   }
 
-  if (!"row" %in% colnames(coords)) {
-    coords$row <- if ("y" %in% colnames(coords)) coords$y else seq_len(nrow(coords))
+  spots <- colnames(object)
+  if ("cell" %in% names(coords)) rownames(coords) <- as.character(coords$cell)
+  if (!setequal(rownames(coords), spots)) {
+    stop("Tissue coordinates must cover all spots. Select one tissue section first.")
   }
-  if (!"col" %in% colnames(coords)) {
-    coords$col <- if ("x" %in% colnames(coords)) coords$x else seq_len(nrow(coords))
+  coords <- coords[spots, , drop = FALSE]
+
+  image <- c("imagerow", "imagecol")
+  grid <- c("row", "col")
+  if (!all(image %in% names(coords))) {
+    source <- if (all(c("x", "y") %in% names(coords))) c("y", "x") else grid
+    if (!all(source %in% names(coords))) {
+      stop("Expected imagerow/imagecol, x/y or row/col in tissue coordinates")
+    }
+    coords[image] <- coords[source]
   }
-  if (!"imagerow" %in% colnames(coords)) {
-    coords$imagerow <- if ("y" %in% colnames(coords)) coords$y else coords$row
-  }
-  if (!"imagecol" %in% colnames(coords)) {
-    coords$imagecol <- if ("x" %in% colnames(coords)) coords$x else coords$col
-  }
+  if (!all(grid %in% names(coords))) coords[grid] <- coords[image]
 
   coords
 }
