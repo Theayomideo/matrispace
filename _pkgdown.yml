@@ -14,6 +14,7 @@ reference:
       - translate_signatures
   - title: "Matrisome and ECM niches"
     contents:
+      - matrisome_coverage
       - score_matrisome
       - annotate_ecm_niches
       - compute_expression_metrics
