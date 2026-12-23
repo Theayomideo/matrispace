@@ -23,11 +23,34 @@ test_that("compute_morans_i returns NULL without MERINGUE", {
   skip_if(requireNamespace("MERINGUE", quietly = TRUE),
           "MERINGUE installed; this test covers the missing-dependency path")
 
-  counts <- matrix(rpois(100, 5), nrow = 10, ncol = 10)
+  counts <- Matrix::Matrix(matrix(seq_len(100), 10, 10), sparse = TRUE)
   rownames(counts) <- paste0("Gene", 1:10)
   colnames(counts) <- paste0("Cell", 1:10)
   obj <- Seurat::CreateSeuratObject(counts = counts)
 
   expect_warning(result <- compute_morans_i(obj), "MERINGUE")
   expect_null(result)
+})
+
+test_that("Moran's I uses image coordinates and drops the same spots on both axes", {
+  skip_if_not_installed("MERINGUE")
+  skip_if_not_installed("Seurat")
+
+  obj <- readRDS(system.file("testdata", "test_seurat.rds", package = "matrispace"))
+  xy <- Seurat::GetTissueCoordinates(obj)[colnames(obj), c("imagecol", "imagerow")]
+  weights <- MERINGUE::getSpatialNeighbors(as.matrix(xy))
+  scores <- setNames(xy$imagecol, colnames(obj))
+  scores[c(1, 7)] <- c(NA, Inf)
+  obj$collagens_score <- scores
+  obj$unrelated_score <- seq_along(scores)
+
+  keep <- is.finite(scores)
+  expected <- MERINGUE::moranTest(scores[keep], weights[keep, keep])
+  result <- compute_morans_i(obj)
+  expect_identical(result$category, "collagens_score")
+  expect_equal(result$morans_I, expected[["observed"]])
+  expect_equal(result$p_value, expected[["p.value"]])
+
+  obj$test_robust_score <- scores
+  expect_identical(compute_morans_i(obj)$category, "test_robust_score")
 })
