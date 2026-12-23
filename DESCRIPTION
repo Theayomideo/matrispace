@@ -2,14 +2,17 @@ Package: matrispace
 Title: Identification and Visualization of Spatially-Resolved ECM Gene Expression Patterns
 Version: 0.1.0
 Authors@R: c(
-    person("Ayomide", "Oshinjo", role = "aut"),
-    person("Daiqing", "Chen", role = "aut"),
-    person("Petar", "Petrov", role = "aut"),
+    person("Ayomide", "Oshinjo", role = "aut",
+           comment = c(ORCID = "0000-0003-4303-0181")),
+    person("Daiqing", "Chen", role = "aut",
+           comment = c(ORCID = "0009-0003-5996-5181")),
+    person("Petar", "Petrov", role = "aut",
+           comment = c(ORCID = "0000-0001-5551-8032")),
     person("Valerio", "Izzi", role = c("aut", "cre"),
            email = "matrisomeproject@gmail.com",
-           comment = c(ORCID = "0000-0002-4269-2699")),
+           comment = c(ORCID = "0000-0002-9960-4917")),
     person("Alexandra", "Naba", role = "aut",
-           comment = c(ORCID = "0000-0002-0454-7007")),
+           comment = c(ORCID = "0000-0002-4796-5614")),
     person("MatriSpace authors", role = "cph")
     )
 Description: R package companion to MatriSpace for identification and
