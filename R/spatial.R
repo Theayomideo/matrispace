@@ -124,7 +124,8 @@ compute_lisa <- function(seurat_obj, feature1, feature1_type,
 #'
 #' @param seurat_obj A Seurat object with matrisome scores
 #' @param features Character vector of feature names to test. If NULL,
-#'   automatically detects columns ending in "_robust_score".
+#'   uses columns ending in "_robust_score" or, if absent, the package's
+#'   matrisome UCell scores.
 #'
 #' @return Data frame with Moran's I and p-values for each feature
 #'
@@ -147,12 +148,14 @@ compute_morans_i <- function(seurat_obj, features = NULL) {
 
   tryCatch({
     coords <- .safe_get_tissue_coordinates(seurat_obj)
-    if (nrow(coords) < 3) return(NULL)
-
-    weight_matrix <- MERINGUE::getSpatialNeighbors(coords)
+    if (nrow(coords) < 4) return(NULL)
+    metadata <- seurat_obj@meta.data[rownames(coords), , drop = FALSE]
 
     if (is.null(features)) {
-      features <- grep("_robust_score", colnames(seurat_obj@meta.data), value = TRUE)
+      features <- grep("_robust_score$", names(metadata), value = TRUE)
+      if (!length(features)) {
+        features <- intersect(paste0(names(matrisome_signatures), "_score"), names(metadata))
+      }
     }
 
     if (length(features) == 0) {
@@ -160,30 +163,31 @@ compute_morans_i <- function(seurat_obj, features = NULL) {
       return(NULL)
     }
 
+    xy <- as.matrix(coords[, c("imagecol", "imagerow")])
+    weight_matrix <- MERINGUE::getSpatialNeighbors(xy)
     results_list <- lapply(features, function(col_name) {
-      scores <- seurat_obj@meta.data[[col_name]]
-      scores <- scores[is.finite(scores)]
-
-      if (length(scores) < 3 || stats::var(scores) == 0) {
+      scores <- metadata[[col_name]]
+      if (!is.numeric(scores)) {
+        warning("Skipping missing or non-numeric feature: ", col_name)
         return(NULL)
       }
-
-      names(scores) <- rownames(seurat_obj@meta.data)[
-        is.finite(seurat_obj@meta.data[[col_name]])
-      ]
-
-      test_result <- MERINGUE::moranTest(scores, weight_matrix)
+      keep <- is.finite(scores)
+      scores <- scores[keep]
+      if (length(scores) < 4 || stats::var(scores) == 0) return(NULL)
+      names(scores) <- rownames(metadata)[keep]
+      weights <- if (all(keep)) weight_matrix else weight_matrix[keep, keep, drop = FALSE]
+      if (sum(weights) == 0) return(NULL)
+      test_result <- MERINGUE::moranTest(scores, weights)
 
       data.frame(
         category = col_name,
-        morans_I = test_result["observed"],
-        p_value = test_result["p.value"],
+        morans_I = test_result[["observed"]],
+        p_value = test_result[["p.value"]],
         stringsAsFactors = FALSE
       )
     })
 
-    results_df <- do.call(rbind, results_list[!sapply(results_list, is.null)])
-    return(results_df)
+    do.call(rbind, results_list)
 
   }, error = function(e) {
     warning(paste("Error in autocorrelation calculation:", e$message))

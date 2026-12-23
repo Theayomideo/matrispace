@@ -10,7 +10,8 @@ compute_morans_i(seurat_obj, features = NULL)
 \item{seurat_obj}{A Seurat object with matrisome scores}
 
 \item{features}{Character vector of feature names to test. If NULL,
-automatically detects columns ending in "_robust_score".}
+uses columns ending in "_robust_score" or, if absent, the package's
+matrisome UCell scores.}
 }
 \value{
 Data frame with Moran's I and p-values for each feature

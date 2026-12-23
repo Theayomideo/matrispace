@@ -22,11 +22,9 @@ create_mock_seurat <- function(n_cells = 100, n_clusters = 3, n_conditions = 2) 
   # Create cluster assignments
   clusters <- factor(rep(paste0("Cluster", 1:n_clusters), length.out = n_cells))
 
-  # Create condition assignments
-  conditions <- factor(rep(c("Control", "Treatment")[1:n_conditions], length.out = n_cells))
-
   # Create sample assignments (2 samples per condition)
   samples <- factor(paste0("Sample", rep(1:(n_conditions * 2), each = n_cells / (n_conditions * 2))))
+  conditions <- factor(c("Control", "Treatment")[1L + (as.integer(samples) - 1L) %% n_conditions])
 
   # Add differential expression for some ECM genes in Cluster1
   cluster1_cells <- which(clusters == "Cluster1")
@@ -37,7 +35,7 @@ create_mock_seurat <- function(n_cells = 100, n_clusters = 3, n_conditions = 2) 
   counts[11:20, treatment_cells] <- counts[11:20, treatment_cells] + rpois(10 * length(treatment_cells), lambda = 15)
 
   # Create Seurat object
-  obj <- Seurat::CreateSeuratObject(counts = counts)
+  obj <- Seurat::CreateSeuratObject(counts = Matrix::Matrix(counts, sparse = TRUE))
 
   # Normalize to populate the data layer (important for Seurat v5)
   obj <- Seurat::NormalizeData(obj, verbose = FALSE)
@@ -296,8 +294,33 @@ test_that("find_ecm_de_samples pseudobulk requires sample.col", {
   )
 })
 
+test_that("pseudobulk rejects mixed conditions within a sample", {
+  skip_if_not_installed("DESeq2")
+  obj <- create_mock_seurat()
+  obj$condition[1] <- "Treatment"
+  expect_error(
+    find_ecm_de_samples(obj, "condition", "Treatment", "Control",
+                        pseudobulk = TRUE, sample.col = "sample_id"),
+    "Each sample must have a single value of 'condition'"
+  )
+})
+
+test_that("clusters from one sample do not count as replicates", {
+  skip_if_not_installed("DESeq2")
+  obj <- create_mock_seurat(n_cells = 200)
+  obj$sample_id <- as.character(obj$condition)
+  expect_warning(
+    result <- find_ecm_de_samples(obj, "condition", "Treatment", "Control",
+                                  cluster.col = "seurat_clusters", pseudobulk = TRUE,
+                                  sample.col = "sample_id", verbose = FALSE),
+    "2 distinct samples"
+  )
+  expect_equal(nrow(result), 0L)
+})
+
 test_that("find_ecm_de_samples pseudobulk mode runs", {
   skip_if_not_installed("Seurat")
+  skip_if_not_installed("DESeq2")
 
   # Need more cells for pseudobulk
   obj <- create_mock_seurat(n_cells = 200)
@@ -313,6 +336,8 @@ test_that("find_ecm_de_samples pseudobulk mode runs", {
   )
 
   expect_s3_class(result, "data.frame")
+  expect_gt(nrow(result), 0)
+  expect_true(any(is.finite(result$avg_log2FC)))
 })
 
 # Integration test

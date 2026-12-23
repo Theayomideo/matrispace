@@ -19,7 +19,7 @@ score_matrisome_pair_coexpression(
 \item{pair_db}{MatriComDB pair data with \code{Gene1} and \code{Gene2} columns
 identifying the two pair members. Defaults to package data.}
 
-\item{adj_matrix}{Sparse adjacency matrix for spatial neighbors.
+\item{adj_matrix}{Sparse adjacency matrix with spot IDs on both axes.
 If NULL, computed from coordinates.}
 
 \item{assay}{Assay to use (default: "SCT")}

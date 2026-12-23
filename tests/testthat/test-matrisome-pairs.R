@@ -57,6 +57,23 @@ test_that("matrisome-pair scoring creates the renamed assay", {
   expect_equal(rownames(result[["MATRISOMEPAIR"]]), "GeneA-GeneB")
 })
 
+test_that("pair scoring aligns both axes of a directed graph by spot", {
+  counts <- rbind(A = c(4, 0, 1), B = c(0, 9, 4))
+  colnames(counts) <- c("a", "b", "c")
+  obj <- Seurat::CreateSeuratObject(counts = Matrix::Matrix(counts, sparse = TRUE))
+  graph <- matrix(c(0, 0, 0, 1, 0, 1, 1, 0, 0), 3, byrow = TRUE,
+                  dimnames = list(colnames(counts), colnames(counts)))
+  score <- function(w) {
+    result <- score_matrisome_pair_coexpression(
+      obj, data.frame(Gene1 = "A", Gene2 = "B"), w, layer = "counts", verbose = FALSE
+    )
+    as.numeric(SeuratObject::LayerData(result[["MATRISOMEPAIR"]], layer = "data"))
+  }
+  expect_equal(score(graph[3:1, ]), c(0, 9, 4))
+  expect_equal(score(graph[, 3:1]), c(0, 9, 4))
+  expect_error(score(graph[-1, ]), "uniquely identify")
+})
+
 test_that("renamed pair-analysis functions are exported", {
   pair_functions <- c(
     "score_matrisome_pair_coexpression",
@@ -77,7 +94,8 @@ test_that("aggregate_matrisome_pairs handles empty input", {
   empty_means <- matrix(nrow = 0, ncol = 3,
                         dimnames = list(NULL, c("A", "B", "C")))
 
-  result <- aggregate_matrisome_pairs(empty_stats, empty_means)
+  expect_warning(result <- aggregate_matrisome_pairs(empty_stats, empty_means),
+                 "Empty stats_df or means_matrix")
   expect_type(result, "list")
   expect_equal(nrow(result$stats), 0)
 })
