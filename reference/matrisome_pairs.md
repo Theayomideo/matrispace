@@ -57,5 +57,5 @@ head(matrisome_pairs)
 #> 5 A1BG          FGB   Cell-Matrix      STRING_physical                1
 #> 6 A2M           ANXA7 Matrix-Matrix    MatrixDB IMEx ext              1
 nrow(matrisome_pairs)
-#> [1] 16876
+#> [1] 16880
 ```

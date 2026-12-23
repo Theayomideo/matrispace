@@ -32,8 +32,8 @@ score_matrisome_pair_coexpression(
 
 - adj_matrix:
 
-  Sparse adjacency matrix for spatial neighbors. If NULL, computed from
-  coordinates.
+  Sparse adjacency matrix with spot IDs on both axes. If NULL, computed
+  from coordinates.
 
 - assay:
 

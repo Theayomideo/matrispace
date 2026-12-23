@@ -154,7 +154,7 @@ features cluster together spatially.</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="va">lisa_results</span><span class="op">$</span><span class="va">LISA</span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; High.High  High.Low  Low.High   Low.Low </span></span>
-<span><span class="co">#&gt;       539       557       987      1055</span></span></code></pre></div>
+<span><span class="co">#&gt;       450       646       642      1400</span></span></code></pre></div>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/plot_lisa.html">plot_lisa</a></span><span class="op">(</span></span>
 <span>  <span class="va">lisa_results</span>,</span>
@@ -213,7 +213,7 @@ signaling direction or communication activity.</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">seurat_obj</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/score_matrisome_pair_coexpression.html">score_matrisome_pair_coexpression</a></span><span class="op">(</span><span class="va">seurat_obj</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Matrisome pairs scored:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">seurat_obj</span><span class="op">[[</span><span class="st">"MATRISOMEPAIR"</span><span class="op">]</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Matrisome pairs scored: 181</span></span></code></pre></div>
+<span><span class="co">#&gt; Matrisome pairs scored: 182</span></span></code></pre></div>
 <div class="section level3">
 <h3 id="enrichment-by-ecm-niche">Enrichment by ECM Niche<a class="anchor" aria-label="anchor" href="#enrichment-by-ecm-niche"></a>
 </h3>

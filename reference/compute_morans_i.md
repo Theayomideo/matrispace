@@ -17,8 +17,9 @@ compute_morans_i(seurat_obj, features = NULL)
 
 - features:
 
-  Character vector of feature names to test. If NULL, automatically
-  detects columns ending in "\_robust_score".
+  Character vector of feature names to test. If NULL, uses columns
+  ending in "\_robust_score" or, if absent, the package's matrisome
+  UCell scores.
 
 ## Value
 

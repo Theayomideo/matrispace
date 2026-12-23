@@ -18,6 +18,8 @@
 
 ## Matrisome and ECM niches
 
+- [`matrisome_coverage()`](https://Theayomideo.github.io/matrispace/reference/matrisome_coverage.md)
+  : Check canonical matrisome coverage in an assay
 - [`score_matrisome()`](https://Theayomideo.github.io/matrispace/reference/score_matrisome.md)
   : Calculate matrisome feature scores
 - [`annotate_ecm_niches()`](https://Theayomideo.github.io/matrispace/reference/annotate_ecm_niches.md)

@@ -102,7 +102,7 @@ lisa_results$id <- seurat_obj$ecm_niche
 table(lisa_results$LISA)
 #> 
 #> High.High  High.Low  Low.High   Low.Low 
-#>       539       557       987      1055
+#>       450       646       642      1400
 ```
 
 ``` r
@@ -156,7 +156,7 @@ signaling direction or communication activity.
 
 seurat_obj <- score_matrisome_pair_coexpression(seurat_obj, verbose = FALSE)
 cat("Matrisome pairs scored:", nrow(seurat_obj[["MATRISOMEPAIR"]]))
-#> Matrisome pairs scored: 181
+#> Matrisome pairs scored: 182
 ```
 
 ### Enrichment by ECM Niche

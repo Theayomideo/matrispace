@@ -2,16 +2,16 @@
 
 ## Authors
 
-- **Ayomide Oshinjo**. Author.
+- **Ayomide Oshinjo**. Author. [](https://orcid.org/0000-0003-4303-0181)
 
-- **Daiqing Chen**. Author.
+- **Daiqing Chen**. Author. [](https://orcid.org/0009-0003-5996-5181)
 
-- **Petar Petrov**. Author.
+- **Petar Petrov**. Author. [](https://orcid.org/0000-0001-5551-8032)
 
 - **Valerio Izzi**. Author, maintainer.
-  [](https://orcid.org/0000-0002-4269-2699)
+  [](https://orcid.org/0000-0002-9960-4917)
 
-- **Alexandra Naba**. Author. [](https://orcid.org/0000-0002-0454-7007)
+- **Alexandra Naba**. Author. [](https://orcid.org/0000-0002-4796-5614)
 
 - **MatriSpace authors**. Copyright holder.
 
