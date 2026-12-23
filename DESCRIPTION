@@ -35,6 +35,7 @@ Imports:
     dplyr,
     ggplot2,
     Matrix,
+    BiocParallel,
     Seurat (>= 4.0.0),
     SeuratObject,
     UCell,
