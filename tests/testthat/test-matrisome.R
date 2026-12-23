@@ -36,7 +36,7 @@ test_that("translate_signatures handles empty input", {
 })
 
 test_that("expression metrics align counts to spots and count matched aliases once", {
-  obj <- readRDS(system.file("testdata", "test_seurat.rds", package = "matrispace"))
+  obj <- spatial_fixture()
   counts <- matrix(seq_len(ncol(obj)), 1, dimnames = list("APM-1", rev(colnames(obj))))
   result <- compute_expression_metrics(c("ADIPOQ", "APM-1"), obj, "test", counts)
   expect_equal(result$spot, colnames(obj))

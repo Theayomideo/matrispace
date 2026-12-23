@@ -18,6 +18,15 @@ test_that("compute_lisa runs on bundled Visium object", {
   expect_setequal(unique(result$LISA), c("High.High", "Low.Low", "High.Low", "Low.High"))
 })
 
+test_that("LISA uses the centroids of a Seurat field of view", {
+  obj <- spatial_fixture()
+  coords <- Seurat::GetTissueCoordinates(obj)
+  result <- compute_lisa(obj, "COL1A1", "gene", "S100A4", "gene")
+  expect_equal(result$col, coords$x[match(rownames(result), coords$cell)])
+  expect_equal(result$row, coords$y[match(rownames(result), coords$cell)])
+  expect_gt(length(unique(result$LISA)), 1L)
+})
+
 test_that("compute_morans_i returns NULL without MERINGUE", {
   skip_if_not_installed("Seurat")
   skip_if(requireNamespace("MERINGUE", quietly = TRUE),
@@ -36,10 +45,12 @@ test_that("Moran's I uses image coordinates and drops the same spots on both axe
   skip_if_not_installed("MERINGUE")
   skip_if_not_installed("Seurat")
 
-  obj <- readRDS(system.file("testdata", "test_seurat.rds", package = "matrispace"))
-  xy <- Seurat::GetTissueCoordinates(obj)[colnames(obj), c("imagecol", "imagerow")]
+  obj <- spatial_fixture()
+  coords <- Seurat::GetTissueCoordinates(obj)
+  xy <- coords[match(colnames(obj), coords$cell), c("x", "y")]
+  rownames(xy) <- colnames(obj)
   weights <- MERINGUE::getSpatialNeighbors(as.matrix(xy))
-  scores <- setNames(xy$imagecol, colnames(obj))
+  scores <- setNames(xy$x, colnames(obj))
   scores[c(1, 7)] <- c(NA, Inf)
   obj$collagens_score <- scores
   obj$unrelated_score <- seq_along(scores)
