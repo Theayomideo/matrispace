@@ -7,14 +7,15 @@ test_that("compute_lisa runs on bundled Visium object", {
   skip_if(test_path == "", "bundled test_seurat.rds not available")
 
   obj <- readRDS(test_path)
-  result <- compute_lisa(obj, "COL1A1", "gene", "FN1", "gene")
+  coords <- Seurat::GetTissueCoordinates(obj)
+  result <- compute_lisa(obj, "COL1A1", "gene", "S100A4", "gene")
 
   expect_s3_class(result, "data.frame")
   expect_equal(nrow(result), ncol(obj))
   expect_true(all(c("feature1", "feature2", "LISA") %in% colnames(result)))
-  expect_true(all(result$LISA %in%
-                    c("High-High", "Low-Low", "High-Low", "Low-High",
-                      "not.significant", "not.applicable")))
+  expect_equal(result$row, coords[rownames(result), "imagerow"])
+  expect_equal(result$col, coords[rownames(result), "imagecol"])
+  expect_setequal(unique(result$LISA), c("High.High", "Low.Low", "High.Low", "Low.High"))
 })
 
 test_that("compute_morans_i returns NULL without MERINGUE", {
