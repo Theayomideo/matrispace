@@ -4,6 +4,10 @@
 #'   expression scores using UCell.
 NULL
 
+.ucell_backend <- function() {
+  if (.Platform$OS.type == "windows") BiocParallel::SerialParam() else NULL
+}
+
 #' Calculate matrisome feature scores
 #'
 #' Adds UCell-based module scores for the current MatriSpace matrisome
@@ -47,12 +51,9 @@ score_matrisome <- function(seurat_obj, signature_list = NULL) {
   seurat_obj <- UCell::AddModuleScore_UCell(
     seurat_obj,
     features = translated_sigs,
+    BPPARAM = .ucell_backend(),
     name = "_score"
   )
-
-  # Clean up column names
-  new_colnames <- gsub("_score1$", "", colnames(seurat_obj@meta.data))
-  colnames(seurat_obj@meta.data) <- new_colnames
 
   # Map internal names to display names
   display_name_map <- c(
@@ -124,10 +125,11 @@ compute_expression_metrics <- function(gene_list, seurat_obj, category_name,
     counts_matrix <- .safe_get_assay_data(seurat_obj, slot = "counts")
   }
   if (is.null(matrisome_db)) {
-    matrisome_db <- matrisome_db
+    matrisome_db <- matrispace::matrisome_db
   }
 
   available_genes <- c()
+  rownames(counts_matrix) <- .harmonize_symbols(rownames(counts_matrix))
 
   # Check primary names first, then synonyms
   for (gene in gene_list) {
@@ -136,7 +138,7 @@ compute_expression_metrics <- function(gene_list, seurat_obj, category_name,
     } else {
       gene_row <- matrisome_db[matrisome_db$gene == gene, ]
       if (nrow(gene_row) == 1 && !is.na(gene_row$Synonyms)) {
-        synonyms <- strsplit(gene_row$Synonyms, "\\||;|,|\\s+|/|-")[[1]]
+        synonyms <- strsplit(gene_row$Synonyms, "[|;,[:space:]/]+")[[1]]
         matching_synonym <- synonyms[synonyms %in% rownames(counts_matrix)]
         if (length(matching_synonym) > 0) {
           available_genes <- c(available_genes, matching_synonym[1])
@@ -154,7 +156,13 @@ compute_expression_metrics <- function(gene_list, seurat_obj, category_name,
   coords <- .safe_get_tissue_coordinates(seurat_obj)
 
   # Calculate metrics
-  base_counts <- Matrix::colSums(counts_matrix[available_genes, , drop = FALSE])
+  if (anyDuplicated(colnames(counts_matrix)) ||
+      !all(rownames(coords) %in% colnames(counts_matrix))) {
+    stop("Count matrix columns must uniquely identify all tissue spots.")
+  }
+  base_counts <- Matrix::colSums(
+    counts_matrix[unique(available_genes), rownames(coords), drop = FALSE]
+  )
 
   sums_log <- log1p(base_counts)
   log_range <- max(sums_log) - min(sums_log)

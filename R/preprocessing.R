@@ -248,10 +248,10 @@ prepare_object <- function(seurat_obj,
                      colnames(seurat_obj@meta.data))
 
   # Step 1: Check & Run SCTransform
-  needs_sctype <- !has_niche
-  has_scale_data <- .safe_has_data(seurat_obj, assay = "SCT", slot = "scale.data")
+  has_scale_data <- "SCT" %in% SeuratObject::Assays(seurat_obj) &&
+    .safe_has_data(seurat_obj, assay = "SCT", slot = "scale.data")
 
-  if (needs_sctype && !has_scale_data) {
+  if (!has_niche && !has_scale_data) {
     .message_if(verbose, "SCT data not found. Running SCTransform...")
     seurat_obj <- Seurat::SCTransform(
       seurat_obj,
@@ -264,7 +264,12 @@ prepare_object <- function(seurat_obj,
   }
 
   # Step 2: Add Matrisome Feature Signatures
-  if (!"collagens" %in% colnames(seurat_obj@meta.data)) {
+  missing_scores <- function(signatures, suffix) {
+    columns <- paste0(names(signatures), suffix)
+    signatures[!columns %in% colnames(seurat_obj@meta.data)]
+  }
+  mat_feat_sigs <- missing_scores(mat_feat_sigs, "_score")
+  if (length(mat_feat_sigs)) {
     .message_if(verbose, "Matrisome feature scores not found. Calculating now...")
     seurat_obj <- score_matrisome(seurat_obj, mat_feat_sigs)
   }
@@ -278,11 +283,14 @@ prepare_object <- function(seurat_obj,
   }
 
   # Step 4: Add ECM Niche Signatures
-  if (!"Interstitial_UCell" %in% colnames(seurat_obj@meta.data)) {
+  ecm_ucell_sigs <- missing_scores(ecm_ucell_sigs, "_UCell")
+  if (length(ecm_ucell_sigs)) {
     .message_if(verbose, "ECM niche scores not found. Running UCell...")
     translated_sigs <- translate_signatures(seurat_obj, ecm_ucell_sigs)
     if (length(translated_sigs) > 0) {
-      seurat_obj <- UCell::AddModuleScore_UCell(seurat_obj, features = translated_sigs)
+      seurat_obj <- UCell::AddModuleScore_UCell(
+        seurat_obj, features = translated_sigs, BPPARAM = .ucell_backend()
+      )
     }
   }
 
@@ -314,6 +322,7 @@ translate_signatures <- function(seurat_obj, signature_list) {
   }
 
   seurat_genes <- rownames(seurat_obj)
+  current <- .harmonize_symbols(seurat_genes)
   translated_signatures <- list()
 
   for (sig_name in names(signature_list)) {
@@ -331,8 +340,8 @@ translate_signatures <- function(seurat_obj, signature_list) {
     missing_suggestions <- is.na(corrected_genes) | corrected_genes == ""
     corrected_genes[missing_suggestions] <- original_genes[missing_suggestions]
 
-    # Filter for genes actually present in the data
-    valid_genes <- unique(corrected_genes[corrected_genes %in% seurat_genes])
+    idx <- match(corrected_genes, current)
+    valid_genes <- unique(seurat_genes[idx[!is.na(idx)]])
 
     if (length(valid_genes) > 0) {
       translated_signatures[[sig_name]] <- valid_genes

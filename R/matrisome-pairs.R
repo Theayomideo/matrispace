@@ -40,7 +40,7 @@ NULL
 #' @param seurat_obj A Seurat object
 #' @param pair_db MatriComDB pair data with `Gene1` and `Gene2` columns
 #'   identifying the two pair members. Defaults to package data.
-#' @param adj_matrix Sparse adjacency matrix for spatial neighbors.
+#' @param adj_matrix Sparse adjacency matrix with spot IDs on both axes.
 #'   If NULL, computed from coordinates.
 #' @param assay Assay to use (default: "SCT")
 #' @param layer Layer within assay (default: "data")
@@ -80,7 +80,8 @@ score_matrisome_pair_coexpression <- function(seurat_obj,
                                                verbose = TRUE) {
   .assert_seurat_object(seurat_obj, "seurat_obj")
 
-  if (is.null(pair_db)) {
+  bundled <- is.null(pair_db)
+  if (bundled) {
     pair_db <- matrisome_pairs
   }
   pair_db <- .prepare_matrisome_pairs(pair_db)
@@ -99,25 +100,30 @@ score_matrisome_pair_coexpression <- function(seurat_obj,
     .message_if(verbose, "Building spatial adjacency matrix...")
     coords <- .safe_get_tissue_coordinates(seurat_obj)
 
-    # Use k-nearest neighbors approach
-    dist_matrix <- as.matrix(stats::dist(coords[, c("imagerow", "imagecol")]))
-    adj_matrix <- Matrix::Matrix(0, nrow = nrow(dist_matrix), ncol = ncol(dist_matrix),
-                                 dimnames = list(rownames(coords), rownames(coords)),
-                                 sparse = TRUE)
-
-    # Connect 6 nearest neighbors (Visium hexagonal grid)
-    for (i in seq_len(nrow(dist_matrix))) {
-      neighbors <- order(dist_matrix[i, ])[2:7]  # Skip self (index 1)
-      adj_matrix[i, neighbors] <- 1
-    }
+    n <- nrow(coords)
+    if (n < 2L) stop("Pair scoring requires at least two spots.")
+    k <- min(6L, n - 1L)
+    neighbors <- lapply(seq_len(n), function(i) {
+      d2 <- (coords$imagecol - coords$imagecol[i])^2 +
+            (coords$imagerow - coords$imagerow[i])^2
+      d2[i] <- Inf
+      order(d2)[seq_len(k)]
+    })
+    adj_matrix <- Matrix::sparseMatrix(
+      i = rep(seq_len(n), each = k), j = unlist(neighbors), x = 1,
+      dims = c(n, n), dimnames = list(rownames(coords), rownames(coords))
+    )
   }
 
-  # Ensure adjacency matrix matches expression matrix
-  if (!all(colnames(expr_matrix_sparse) == colnames(adj_matrix))) {
-    adj_matrix <- adj_matrix[colnames(expr_matrix_sparse), colnames(expr_matrix_sparse)]
+  spots <- colnames(expr_matrix_sparse)
+  if (anyDuplicated(rownames(adj_matrix)) || anyDuplicated(colnames(adj_matrix)) ||
+      !all(spots %in% rownames(adj_matrix)) || !all(spots %in% colnames(adj_matrix))) {
+    stop("Adjacency rows and columns must uniquely identify all expression spots.")
   }
+  adj_matrix <- methods::as(adj_matrix[spots, spots, drop = FALSE], "CsparseMatrix")
 
   # Keep pairs whose two genes are present in the expression data
+  if (bundled) rownames(expr_matrix_sparse) <- .harmonize_symbols(rownames(expr_matrix_sparse))
   genes_in_data <- rownames(expr_matrix_sparse)
   pair_db_filtered <- pair_db[
     pair_db$Gene1 %in% genes_in_data & pair_db$Gene2 %in% genes_in_data,
@@ -134,48 +140,18 @@ score_matrisome_pair_coexpression <- function(seurat_obj,
     sprintf("Scoring %d valid matrisome pairs...", nrow(pair_db_filtered))
   )
 
-  # Convert to dense for loop efficiency
-  expr_matrix_dense <- as.matrix(expr_matrix_sparse)
-  adj_matrix_dense <- as.matrix(adj_matrix)
+  genes <- union(pair_db_filtered$Gene1, pair_db_filtered$Gene2)
+  expr <- methods::as(expr_matrix_sparse[genes, , drop = FALSE], "CsparseMatrix")
+  expr@x <- sqrt(pmax(expr@x, 0))
 
-  # Core calculation
-  list_of_scores <- vector("list", nrow(pair_db_filtered))
-
-  for (i in seq_len(nrow(pair_db_filtered))) {
-    pair_row <- pair_db_filtered[i, ]
-    gene_1_expr <- expr_matrix_dense[pair_row$Gene1, ]
-    gene_2_expr <- expr_matrix_dense[pair_row$Gene2, ]
-
-    # Square root transformation
-    sqrt_gene_1_expr <- sqrt(pmax(gene_1_expr, 0))
-    sqrt_gene_2_expr <- sqrt(pmax(gene_2_expr, 0))
-
-    # Sum weighted expression of the first pair member across neighbors
-    sum_sqrt_gene_1_neighbors <- as.vector(adj_matrix_dense %*% sqrt_gene_1_expr)
-
-    # Final score
-    list_of_scores[[i]] <- sqrt_gene_2_expr * sum_sqrt_gene_1_neighbors
-
-    if (isTRUE(verbose) && i %% 500 == 0) {
-      message(sprintf(
-        "  Processed %d / %d matrisome pairs",
-        i,
-        nrow(pair_db_filtered)
-      ))
-    }
-  }
-
-  # Assemble results
-  coexpression_matrix <- do.call(rbind, list_of_scores)
-  dimnames(coexpression_matrix) <- list(
-    paste(pair_db_filtered$Gene1, pair_db_filtered$Gene2, sep = "-"),
-    colnames(expr_matrix_dense)
+  # Each row of the adjacency matrix describes the neighbours of the focal spot.
+  neighbor_sums <- expr %*% Matrix::t(adj_matrix)
+  sparse_coexpression_matrix <- expr[pair_db_filtered$Gene2, , drop = FALSE] *
+    neighbor_sums[pair_db_filtered$Gene1, , drop = FALSE]
+  rownames(sparse_coexpression_matrix) <- paste(
+    pair_db_filtered$Gene1, pair_db_filtered$Gene2, sep = "-"
   )
-
-  sparse_coexpression_matrix <- methods::as(
-    coexpression_matrix,
-    "sparseMatrix"
-  )
+  sparse_coexpression_matrix <- methods::as(sparse_coexpression_matrix, "sparseMatrix")
 
   seurat_obj[["MATRISOMEPAIR"]] <- Seurat::CreateAssayObject(
     counts = sparse_coexpression_matrix
