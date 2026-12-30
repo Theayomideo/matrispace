@@ -1,6 +1,6 @@
 # ECM Niche Signatures
 
-Gene signatures for three ECM niche types used for UCell scoring.
+Gene signatures for two ECM niche types used for UCell scoring.
 
 ## Usage
 
@@ -10,11 +10,7 @@ ecm_signatures
 
 ## Format
 
-A named list with three elements:
-
-- Vascular:
-
-  Genes associated with vascular ECM
+A named list with two elements:
 
 - Basement:
 
@@ -29,5 +25,5 @@ A named list with three elements:
 ``` r
 data(ecm_signatures)
 names(ecm_signatures)
-#> [1] "Interstitial" "Basement"     "Vascular"    
+#> [1] "Interstitial" "Basement"    
 ```

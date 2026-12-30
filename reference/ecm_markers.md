@@ -25,5 +25,5 @@ A list with two elements:
 ``` r
 data(ecm_markers)
 names(ecm_markers$gs_positive)
-#> [1] "Interstitial_ECM" "Basement_ECM"     "Vascular_ECM"    
+#> [1] "Interstitial_ECM" "Basement_ECM"    
 ```

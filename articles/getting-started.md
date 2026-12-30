@@ -76,7 +76,7 @@ nrow(matrisome_db)
 length(matrisome_signatures)
 #> [1] 25
 names(ecm_signatures)
-#> [1] "Interstitial" "Basement"     "Vascular"
+#> [1] "Interstitial" "Basement"
 ```
 
 ## Visualization
