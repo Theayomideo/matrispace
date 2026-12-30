@@ -60,11 +60,10 @@ NULL
 
 #' ECM Niche Signatures
 #'
-#' Gene signatures for three ECM niche types used for UCell scoring.
+#' Gene signatures for two ECM niche types used for UCell scoring.
 #'
-#' @format A named list with three elements:
+#' @format A named list with two elements:
 #' \describe{
-#'   \item{Vascular}{Genes associated with vascular ECM}
 #'   \item{Basement}{Genes associated with basement membrane}
 #'   \item{Interstitial}{Genes associated with interstitial matrix}
 #' }

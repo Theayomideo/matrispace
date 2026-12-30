@@ -17,9 +17,7 @@ test_that("matrisome_signatures loads correctly", {
 test_that("ecm_signatures loads correctly", {
   data(ecm_signatures)
   expect_type(ecm_signatures, "list")
-  expect_true("Vascular" %in% names(ecm_signatures))
-  expect_true("Basement" %in% names(ecm_signatures))
-  expect_true("Interstitial" %in% names(ecm_signatures))
+  expect_setequal(names(ecm_signatures), c("Interstitial", "Basement"))
 })
 
 test_that("translate_signatures handles empty input", {
@@ -67,9 +65,8 @@ test_that("palette_annotation returns valid colors", {
 })
 
 test_that("palette_ecm returns correct domain colors", {
-  colors <- palette_ecm(c("Vascular ECM", "Basement ECM", "Interstitial ECM", "not.assigned"))
-  expect_length(colors, 4)
-  expect_true(grepl("#d42626", colors["Vascular ECM"]))
+  colors <- palette_ecm(c("Basement ECM", "Interstitial ECM", "not.assigned"))
+  expect_length(colors, 3)
   expect_true(grepl("#6a3d9a", colors["Basement ECM"]))
   expect_true(grepl("#2b9e2b", colors["Interstitial ECM"]))
 })

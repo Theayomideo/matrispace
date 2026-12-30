@@ -5,9 +5,8 @@
 \alias{ecm_signatures}
 \title{ECM Niche Signatures}
 \format{
-A named list with three elements:
+A named list with two elements:
 \describe{
-\item{Vascular}{Genes associated with vascular ECM}
 \item{Basement}{Genes associated with basement membrane}
 \item{Interstitial}{Genes associated with interstitial matrix}
 }
@@ -16,7 +15,7 @@ A named list with three elements:
 ecm_signatures
 }
 \description{
-Gene signatures for three ECM niche types used for UCell scoring.
+Gene signatures for two ECM niche types used for UCell scoring.
 }
 \examples{
 data(ecm_signatures)

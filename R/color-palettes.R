@@ -95,7 +95,7 @@ not_assigned_color <- "#7f7f7f"
 #' Generate ECM niche color palette
 #'
 #' Creates a color palette for ECM niche annotations with biologically
-#' meaningful colors: Vascular (red), Basement (purple), Interstitial (green).
+#' meaningful colors: Basement (purple), Interstitial (green).
 #'
 #' @param levels_vector Character vector of ECM niche levels
 #' @return Named character vector of hex colors
@@ -103,7 +103,6 @@ not_assigned_color <- "#7f7f7f"
 #' @details
 #' ECM Niche Color Palette:
 #' \itemize{
-#'   \item Vascular (#d42626): Red - blood vessels and vascular ECM
 #'   \item Basement (#6a3d9a): Purple - structural foundation
 #'   \item Interstitial (#2b9e2b): Green - matrix between cells
 #'   \item not.assigned (#7f7f7f): Grey - unassigned spots
@@ -111,13 +110,12 @@ not_assigned_color <- "#7f7f7f"
 #'
 #' @examples
 #' \dontrun{
-#' colors <- palette_ecm(c("Vascular ECM", "Basement ECM", "Interstitial ECM"))
+#' colors <- palette_ecm(c("Basement ECM", "Interstitial ECM"))
 #' }
 #'
 #' @export
 palette_ecm <- function(levels_vector) {
   color_spec <- c(
-    Vascular = "#d42626ff",
     Basement = "#6a3d9aff",
     Interstitial = "#2b9e2bff",
     not.assigned = "#7f7f7f"
@@ -127,9 +125,7 @@ palette_ecm <- function(levels_vector) {
   names(color_map) <- levels_vector
 
   for (level in levels_vector) {
-    if (grepl("Vascular", level, ignore.case = TRUE)) {
-      color_map[level] <- color_spec["Vascular"]
-    } else if (grepl("Basement", level, ignore.case = TRUE)) {
+    if (grepl("Basement", level, ignore.case = TRUE)) {
       color_map[level] <- color_spec["Basement"]
     } else if (grepl("Interstitial", level, ignore.case = TRUE)) {
       color_map[level] <- color_spec["Interstitial"]

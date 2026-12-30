@@ -14,12 +14,11 @@ Named character vector of hex colors
 }
 \description{
 Creates a color palette for ECM niche annotations with biologically
-meaningful colors: Vascular (red), Basement (purple), Interstitial (green).
+meaningful colors: Basement (purple), Interstitial (green).
 }
 \details{
 ECM Niche Color Palette:
 \itemize{
-\item Vascular (#d42626): Red - blood vessels and vascular ECM
 \item Basement (#6a3d9a): Purple - structural foundation
 \item Interstitial (#2b9e2b): Green - matrix between cells
 \item not.assigned (#7f7f7f): Grey - unassigned spots
@@ -27,7 +26,7 @@ ECM Niche Color Palette:
 }
 \examples{
 \dontrun{
-colors <- palette_ecm(c("Vascular ECM", "Basement ECM", "Interstitial ECM"))
+colors <- palette_ecm(c("Basement ECM", "Interstitial ECM"))
 }
 
 }

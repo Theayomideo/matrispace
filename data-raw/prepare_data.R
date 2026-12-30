@@ -148,8 +148,7 @@ ecm_markers <- list(gs_positive = gs_positive, gs_negative = gs_negative)
 # changes how the niche signatures are stored.
 normalized_ecm_signatures <- list(
   Interstitial = ecm_signatures[["Interstitial"]],
-  Basement = ecm_signatures[["Basement"]],
-  Vascular = gs_positive[["Vascular_ECM"]]
+  Basement = ecm_signatures[["Basement"]]
 )
 normalized_ecm_signatures <- normalized_ecm_signatures[!vapply(normalized_ecm_signatures, is.null, logical(1))]
 ecm_signatures <- lapply(normalized_ecm_signatures, unique)
